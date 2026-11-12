@@ -110,9 +110,9 @@ public class BufferedCountingChannelWriter implements Closeable {
      * Writes everything that is read from the {@link InputStream} to the destination. The stream is not closed.
      */
     public void write(InputStream stream) throws IOException {
-        onNewLine = false;
         int read;
         while ((read = stream.read(buffer.array(), buffer.arrayOffset() + buffer.position(), buffer.remaining())) != -1) {
+            onNewLine = false;
             buffer.position(buffer.position() + read);
             if (!buffer.hasRemaining()) {
                 flush();

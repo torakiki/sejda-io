@@ -220,6 +220,24 @@ public class BufferedCountingChannelWriterTest {
     }
 
     @Test
+    public void emptyInputStreamKeepsJustOneEOL() throws IOException {
+        victim.writeEOL();
+        victim.write(new ByteArrayInputStream(new byte[0]));
+        victim.writeEOL();
+        victim.close();
+        assertArrayEquals(new byte[] { '\n' }, out.toByteArray());
+    }
+
+    @Test
+    public void writeEOLAfterInputStream() throws IOException {
+        victim.writeEOL();
+        victim.write(new ByteArrayInputStream("Chuck".getBytes(StandardCharsets.ISO_8859_1)));
+        victim.writeEOL();
+        victim.close();
+        assertArrayEquals("\nChuck\n".getBytes(StandardCharsets.ISO_8859_1), out.toByteArray());
+    }
+
+    @Test
     public void writeInputStreamDoesntCloseTheStream() throws IOException {
         InputStream stream = mock(InputStream.class);
         when(stream.read(any(), anyInt(), anyInt())).thenReturn(-1);
