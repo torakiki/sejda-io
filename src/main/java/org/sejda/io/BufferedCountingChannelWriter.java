@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
+import static java.util.Objects.checkFromIndexSize;
 import static org.sejda.commons.util.RequireUtils.requireNotNullArg;
 
 /**
@@ -71,12 +72,23 @@ public class BufferedCountingChannelWriter implements Closeable {
      * Writes the given bytes to the destination
      */
     public void write(byte[] bytes) throws IOException {
+        write(bytes, 0, bytes.length);
+    }
+
+    /**
+     * Writes {@code length} bytes of the given array, starting at {@code offset}, to the destination
+     *
+     * @throws IndexOutOfBoundsException
+     *             if {@code offset} and {@code length} don't identify a range inside the array
+     */
+    public void write(byte[] bytes, int offset, int length) throws IOException {
+        checkFromIndexSize(offset, length, bytes.length);
         int written = 0;
-        while (written < bytes.length) {
+        while (written < length) {
             onNewLine = false;
-            int length = Math.min(buffer.remaining(), bytes.length - written);
-            buffer.put(bytes, written, length);
-            written += length;
+            int chunk = Math.min(buffer.remaining(), length - written);
+            buffer.put(bytes, offset + written, chunk);
+            written += chunk;
             if (!buffer.hasRemaining()) {
                 flush();
             }

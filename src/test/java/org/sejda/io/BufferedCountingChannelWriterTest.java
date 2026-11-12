@@ -152,6 +152,45 @@ public class BufferedCountingChannelWriterTest {
     }
 
     @Test
+    public void writeBytesRange() throws IOException {
+        victim.write("ChuckNorris".getBytes(StandardCharsets.ISO_8859_1), 5, 3);
+        assertEquals(3, victim.offset());
+        victim.close();
+        assertArrayEquals("Nor".getBytes(StandardCharsets.ISO_8859_1), out.toByteArray());
+    }
+
+    @Test
+    public void writeBytesRangeOverMultipleBuffers() throws IOException {
+        System.getProperties().setProperty(BufferedCountingChannelWriter.OUTPUT_BUFFER_SIZE_PROPERTY, "4");
+        victim = new BufferedCountingChannelWriter(channel);
+        victim.write((byte) '0');
+        victim.write("ChuckNorris".getBytes(StandardCharsets.ISO_8859_1), 1, 9);
+        assertEquals(10, victim.offset());
+        victim.close();
+        assertArrayEquals("0huckNorri".getBytes(StandardCharsets.ISO_8859_1), out.toByteArray());
+    }
+
+    @Test
+    public void writeBytesInvalidRange() {
+        byte[] bytes = "Chuck".getBytes(StandardCharsets.ISO_8859_1);
+        assertThrows(IndexOutOfBoundsException.class, () -> victim.write(bytes, -1, 2));
+        assertThrows(IndexOutOfBoundsException.class, () -> victim.write(bytes, 1, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> victim.write(bytes, 3, 3));
+        assertEquals(0, victim.offset());
+    }
+
+    @Test
+    public void emptyWriteKeepsJustOneEOL() throws IOException {
+        byte[] bytes = "Chuck".getBytes(StandardCharsets.ISO_8859_1);
+        victim.writeEOL();
+        victim.write(new byte[0]);
+        victim.write(bytes, bytes.length, 0);
+        victim.writeEOL();
+        victim.close();
+        assertArrayEquals(new byte[] { '\n' }, out.toByteArray());
+    }
+
+    @Test
     public void writeEOLAfterBytes() throws IOException {
         victim.writeEOL();
         victim.write("Chuck");
