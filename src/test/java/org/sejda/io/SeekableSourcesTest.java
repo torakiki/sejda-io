@@ -17,6 +17,8 @@ package org.sejda.io;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -27,6 +29,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -157,6 +160,44 @@ public class SeekableSourcesTest {
         assertTrue(Files.exists(Paths.get(result.id())));
         result.close();
         assertFalse(Files.exists(Paths.get(result.id())));
+    }
+
+    @Test
+    public void onTempFileSeekableSourceFromWithParentTraversalHint(@TempDir Path temp) throws IOException {
+        Path outside = temp.resolve("planted.pdf").toAbsolutePath();
+        // climbs up to the root and back down to a file outside of the temp dir we create
+        String filenameHint = "../".repeat(64) + outside.getRoot().relativize(outside);
+        try (SeekableSource result = onTempFileSeekableSourceFrom(new ByteArrayInputStream(new byte[] { -1 }),
+                filenameHint)) {
+            assertFalse(Files.exists(outside));
+            assertIsInsideOwnTempDir(result, "planted.pdf");
+        }
+    }
+
+    @Test
+    public void onTempFileSeekableSourceFromWithAbsolutePathHint(@TempDir Path temp) throws IOException {
+        Path outside = temp.resolve("planted.pdf").toAbsolutePath();
+        try (SeekableSource result = onTempFileSeekableSourceFrom(new ByteArrayInputStream(new byte[] { -1 }),
+                outside.toString())) {
+            assertFalse(Files.exists(outside));
+            assertIsInsideOwnTempDir(result, "planted.pdf");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "..", ".", "", " ", "/", "some/dir/..", "../" })
+    public void onTempFileSeekableSourceFromWithHintWithoutFilename(String filenameHint) throws IOException {
+        try (SeekableSource result = onTempFileSeekableSourceFrom(new ByteArrayInputStream(new byte[] { -1 }),
+                filenameHint)) {
+            assertIsInsideOwnTempDir(result, "SejdaIO");
+        }
+    }
+
+    private static void assertIsInsideOwnTempDir(SeekableSource source, String expectedFilename) {
+        Path created = Paths.get(source.id());
+        assertTrue(Files.isRegularFile(created));
+        assertEquals(expectedFilename, created.getFileName().toString());
+        assertTrue(created.getParent().getFileName().toString().startsWith("SejdaIODir"));
     }
 
 }

@@ -54,6 +54,7 @@ public final class SeekableSources {
     public static final String MEMORY_MAPPED_PAGE_SIZE_PROPERTY = "org.sejda.io.memory.mapped.page.size";
 
     private static final long MB_16 = 1 << 24;
+    private static final String DEFAULT_TEMP_FILENAME = "SejdaIO";
 
     private SeekableSources() {
         // utility
@@ -110,13 +111,14 @@ public final class SeekableSources {
      * @return a {@link SeekableSource} from the given stream.
      */
     public static SeekableSource onTempFileSeekableSourceFrom(InputStream stream) throws IOException {
-        return onTempFileSeekableSourceFrom(stream, "SejdaIO");
+        return onTempFileSeekableSourceFrom(stream, DEFAULT_TEMP_FILENAME);
     }
 
     /**
      * Factory method to create a {@link SeekableSource} from a {@link InputStream}. The whole stream is copied to a temporary file.
      *
-     * @param filenameHint name to use for the temp file that will be created
+     * @param filenameHint name to use for the temp file that will be created. Only its last path element is used, so the file is always created inside a temp directory of its
+     *                     own, even if the hint is a path (ex. "../../some/file.pdf" creates a temp file named "file.pdf").
      * @return a {@link SeekableSource} from the given stream.
      */
     public static SeekableSource onTempFileSeekableSourceFrom(InputStream stream, String filenameHint) throws IOException {
@@ -128,7 +130,11 @@ public final class SeekableSources {
             throw new RuntimeException("Temp dir collision: " + tempDir.toAbsolutePath());
         }
 
-        Path temp = tempDir.resolve(filenameHint);
+        Path temp = tempDir.resolve(lastPathElement(filenameHint));
+
+        if (!tempDir.equals(temp.getParent())) {
+            throw new IOException("Unable to create a temp file from filename hint: " + filenameHint);
+        }
 
         if (Files.exists(temp)) {
             throw new RuntimeException("Temp file collision: " + temp.toAbsolutePath());
@@ -146,6 +152,18 @@ public final class SeekableSources {
                 Files.deleteIfExists(tempDir);
             }
         });
+    }
+
+    /**
+     * @return the last path element of the given hint, something that can be used as the name of a file without escaping the directory where it is created. The default name is
+     * returned if the hint has no usable last element (ex. blank, "." or "..").
+     */
+    private static String lastPathElement(String filenameHint) {
+        String name = new File(filenameHint).getName();
+        if (name.isBlank() || ".".equals(name) || "..".equals(name)) {
+            return DEFAULT_TEMP_FILENAME;
+        }
+        return name;
     }
 
     /**
