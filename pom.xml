@@ -149,12 +149,12 @@
 			<id>private-release</id>
 			<distributionManagement>
 				<snapshotRepository>
-					<id>gitlab-sejda</id>
-					<url>https://gitlab.com/api/v4/projects/sejda%2Fsejda/packages/maven</url>
+					<id>gitlab-sejda-pro</id>
+					<url>https://gitlab.com/api/v4/projects/87750943/packages/maven</url>
 				</snapshotRepository>
 				<repository>
-					<id>gitlab-sejda</id>
-					<url>https://gitlab.com/api/v4/projects/sejda%2Fsejda/packages/maven</url>
+					<id>gitlab-sejda-pro</id>
+					<url>https://gitlab.com/api/v4/projects/87750943/packages/maven</url>
 				</repository>
 			</distributionManagement>
 			<build>
